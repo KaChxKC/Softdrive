@@ -25,7 +25,3 @@ pip install -r requirements.txt
 ```powershell
 python -m pytest
 ```
-
-## Status
-
-Stage 0 (setup) done. The project is built stage by stage.

@@ -1,0 +1,51 @@
+import numpy as np
+
+from softdrive.sim import DrivingEnv, Track, random_track
+from softdrive.sim.car import MAX_STEER
+from softdrive.sim.config import WHEELBASE
+
+RADIUS = 50.0
+
+
+def circle_track():
+    th = np.linspace(0, 2 * np.pi, 200, endpoint=False)
+    return Track(np.stack([RADIUS * np.cos(th), RADIUS * np.sin(th)], axis=1))
+
+
+# constant steering that follows a circle of this radius exactly
+CIRCLE_STEER = np.arctan(WHEELBASE / RADIUS) / MAX_STEER
+
+
+def run(env, steer, throttle):
+    done = False
+    while not done:
+        _, done = env.step(steer, throttle)
+    return env
+
+
+def test_observation_shape_and_range():
+    obs = DrivingEnv(random_track(0)).reset()
+    assert obs.shape == (8,) and obs.min() >= 0 and obs.max() <= 1
+
+
+def test_driving_straight_crashes():
+    env = run(DrivingEnv(circle_track()), 0.0, 0.5)
+    assert env.crashed and not env.finished
+
+
+def test_following_the_circle_completes_a_lap():
+    env = run(DrivingEnv(circle_track()), CIRCLE_STEER, 1.0)
+    assert env.finished and not env.crashed
+    assert env.mean_speed > 0
+
+
+def test_driving_backwards_loses_progress():
+    env = DrivingEnv(circle_track(), max_steps=400)
+    env.car.heading += np.pi                       # turn around at the start line
+    run(env, -CIRCLE_STEER, 0.5)
+    assert env.progress < 0 and not env.finished and not env.crashed
+
+
+def test_step_limit_ends_run():
+    env = run(DrivingEnv(circle_track(), max_steps=50), 0.0, 0.0)
+    assert env.steps == 50 and not env.crashed and not env.finished
