@@ -34,15 +34,28 @@ def test_driving_straight_crashes():
 
 
 def test_following_the_circle_completes_a_lap():
-    env = run(DrivingEnv(circle_track()), CIRCLE_STEER, 1.0)
+    env = DrivingEnv(circle_track())                 # 50 m circle: grip allows about 19.8 m/s
+    done = False
+    while not done:
+        _, done = env.step(CIRCLE_STEER, 1.0 if env.car.speed < 15.0 else 0.0)
     assert env.finished and not env.crashed
     assert env.mean_speed > 0
+
+
+def test_too_fast_runs_wide_and_crashes():
+    env = DrivingEnv(Track(circle_track().center * 0.4))      # 20 m circle: grip allows about 12.5 m/s
+    done = False
+    while not done:
+        _, done = env.step(np.arctan(WHEELBASE / (RADIUS * 0.4)) / MAX_STEER, 1.0)
+    assert env.crashed and env.lateral < 0                    # left the road on the outside
 
 
 def test_driving_backwards_loses_progress():
     env = DrivingEnv(circle_track(), max_steps=400)
     env.car.heading += np.pi                       # turn around at the start line
-    run(env, -CIRCLE_STEER, 0.5)
+    done = False
+    while not done:
+        _, done = env.step(-CIRCLE_STEER, 1.0 if env.car.speed < 10.0 else 0.0)
     assert env.progress < 0 and not env.finished and not env.crashed
 
 
