@@ -54,6 +54,14 @@ def test_random_tracks_have_driveable_bends(seed):
     assert random_track(seed).curvature_radius().min() >= 12.0
 
 
+def test_longest_straight_on_a_rounded_rectangle():
+    a = np.linspace(0, np.pi, 100)
+    right = np.stack([100 + 20 * np.sin(a), -20 * np.cos(a)], axis=1)       # 100 m sides, 20 m end arcs
+    left = np.stack([-20 * np.sin(a), 20 * np.cos(a)], axis=1)
+    assert Track(np.vstack([right, left])).longest_straight() == pytest.approx(100, abs=6)
+    assert Track(circle(50.0)).longest_straight() == 0
+
+
 def test_bad_points_rejected():
     with pytest.raises(ValueError):
         Track([[0, 0], [1, 1]])

@@ -1,9 +1,9 @@
 """Open the SoftDrive viewer.
 
 Run from program_files:
-    python scripts/view.py                      # all bundled tracks + random tracks 0-2, press N to switch
+    python scripts/view.py                      # all bundled tracks + one random track of each difficulty, press N to switch
     python scripts/view.py --track monza        # a bundled or saved track (name in tracks/, or a .json path)
-    python scripts/view.py --track random:5     # random track with seed 5 (also hard:5, mixed:5)
+    python scripts/view.py --track hard:5       # random track with seed 5 (also easy:5, medium:5)
     python scripts/view.py --set train          # browse a track set: train, test or f1
     python scripts/view.py --edit               # draw a new track
 """
@@ -22,9 +22,7 @@ TRACKS_DIR = ROOT / "tracks"
 
 
 def get_track(spec: str):
-    if spec.startswith("random:"):
-        return random_track(int(spec.split(":", 1)[1]))
-    for difficulty in ("hard", "mixed"):
+    for difficulty in ("easy", "medium", "hard"):
         if spec.startswith(difficulty + ":"):
             return random_track(int(spec.split(":", 1)[1]), difficulty)
     path = Path(spec)
@@ -43,7 +41,7 @@ def main():
     if args.set:
         tracks = list(get_set(args.set))
     else:
-        specs = args.track or [p.stem for p in sorted(TRACKS_DIR.glob("*.json"))] + [f"random:{i}" for i in range(3)]
+        specs = args.track or [p.stem for p in sorted(TRACKS_DIR.glob("*.json"))] + ["easy:0", "medium:0", "hard:0"]
         tracks = [get_track(s) for s in specs]
     ViewerApp(tracks, tracks_dir=TRACKS_DIR, edit=args.edit).run()
 

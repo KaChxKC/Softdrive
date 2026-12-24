@@ -2,7 +2,7 @@
 
 CAR_WIDTH = 2.0
 ROAD_WIDTH = 10.0          # about 5 car widths
-SENSOR_RANGE = 30.0        # about 3 road widths
+SENSOR_RANGE = 35.0        # just enough: braking from top speed for a tight bend takes about 33 m
 SENSOR_ANGLES_DEG = (-90, -45, -20, 0, 20, 45, 90)   # relative to heading; positive = left
 
 WHEELBASE = 2.5
@@ -18,3 +18,4 @@ MIN_AVG_SPEED = 5.0        # m/s; time limit = time to drive the laps at this av
 
 TRACK_SPACING = 2.0        # centre-line points are resampled to this spacing
 MIN_CURVE_RADIUS = 12.0    # tightest bend allowed on generated, drawn or imported tracks
+RANDOM_TRACK_LENGTH = 1200.0   # lap length of generated tracks

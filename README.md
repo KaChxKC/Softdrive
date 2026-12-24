@@ -16,11 +16,17 @@ A Self-Organizing Map groups driving situations, and rough-set rule induction ex
 
 | Set | Tracks | Use |
 |---|---|---|
-| Train | 10 random (seeds 0-9): 3 hard, 2 easy, 5 mixed | Drivers are trained on these |
-| Test | 20 random (seeds 100-119): 6 hard, 4 easy, 10 mixed | Unseen tracks for the main results |
+| Train | 10 random (seeds 0-9): 5 hard, 3 medium, 2 easy | Drivers are trained on these |
+| Test | 20 random (seeds 100-119): 10 hard, 6 medium, 4 easy | Unseen tracks for the main results |
 | F1 | Monza, Silverstone, Spa (scaled to 1.5 km) | Separate real-circuit test, never trained on |
 
-Easy tracks have gentle bends (tightest about 40 m), hard tracks have sharp bends all round (15-20 m), and mixed tracks are gentle with one sharp stretch (15-25 m).
+Random tracks are 1200 m circuits built from straights, corners, hairpins, chicanes and S-bends:
+
+| Difficulty | Tightest bend | Longest straight | Pieces |
+|---|---|---|---|
+| Easy | 30-45 m | 80 m or more | Wide corners, sometimes an S-bend |
+| Medium | 18-25 m | 120 m or more | A chicane, sometimes an S-bend |
+| Hard | 12-15 m | 150 m or more | Hairpins, chicanes, a tight corner after the main straight |
 
 ## Setup (Windows, PowerShell)
 
@@ -43,7 +49,7 @@ python -m pytest
 ```powershell
 python scripts/view.py                    # all tracks, press N to switch
 python scripts/view.py --track monza      # one track: monza, silverstone, spa, or a saved one
-python scripts/view.py --track random:5   # random track with seed 5 (also hard:5, mixed:5)
+python scripts/view.py --track hard:5     # random track with seed 5 (also easy:5, medium:5)
 python scripts/view.py --set test         # browse a track set: train, test or f1
 python scripts/view.py --edit             # draw your own track
 ```

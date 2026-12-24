@@ -5,8 +5,8 @@ from softdrive.sim import cast_rays
 from softdrive.sim.config import SENSOR_RANGE
 
 # a straight corridor: walls at y = +5 and y = -5
-CORRIDOR = np.array([[[-100.0, 5.0], [100.0, 5.0]],
-                     [[-100.0, -5.0], [100.0, -5.0]]])
+CORRIDOR = np.array([[[-200.0, 5.0], [200.0, 5.0]],
+                     [[-200.0, -5.0], [200.0, -5.0]]])
 
 
 def test_known_distances_in_corridor():

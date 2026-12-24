@@ -1,4 +1,4 @@
-"""Draw every evaluation track (10 train, 20 test, 3 F1) with its difficulty, tightest bend and length.
+"""Draw every evaluation track (10 train, 20 test, 3 F1) with its difficulty, tightest bend and longest straight.
 
 Run from program_files:  python scripts/plot_tracksets.py
 """
@@ -16,12 +16,12 @@ import numpy as np
 
 from softdrive.evaluation import f1_tracks, test_tracks, train_tracks
 
-COLOURS = {"hard": "tab:red", "easy": "tab:green", "mixed": "tab:orange", "f1": "tab:blue"}
+COLOURS = {"hard": "tab:red", "easy": "tab:green", "medium": "tab:orange", "f1": "tab:blue"}
 
 
 def kind(track):
     head = track.name.split("-")[0]
-    return {"random": "easy", "hard": "hard", "mixed": "mixed"}.get(head, "f1")
+    return head if head in COLOURS else "f1"
 
 
 def main():
@@ -37,13 +37,15 @@ def main():
         for wall in (t.left, t.right):
             loop = np.vstack([wall, wall[:1]])
             ax.plot(loop[:, 0], loop[:, 1], color=COLOURS[k], lw=0.8)
+        ax.plot(*t.center[0], "k.", ms=6)          # start line
         ax.set_aspect("equal")
-        ax.set_title(f"{group}: {t.name}\n{k}, bend {t.curvature_radius().min():.0f} m, {t.length:.0f} m",
+        ax.set_title(f"{group}: {t.name}\n{k}, bend {t.curvature_radius().min():.0f} m, "
+                     f"straight {t.longest_straight():.0f} m",
                      fontsize=8)
-    fig.suptitle("SoftDrive track sets (red = hard, green = easy, orange = mixed, blue = F1)")
+    fig.suptitle("SoftDrive track sets (red = hard, green = easy, orange = medium, blue = F1)")
     out = ROOT / "results" / "tracksets.png"
     out.parent.mkdir(exist_ok=True)
-    fig.tight_layout()
+    fig.tight_layout(rect=(0, 0, 1, 0.98))
     fig.savefig(out, dpi=100)
     print(f"saved {out}")
 
