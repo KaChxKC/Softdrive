@@ -119,25 +119,88 @@ class Track:
         return self.center[0].copy(), float(np.arctan2(t[1], t[0]))
 
 
-def random_track(seed: int, radius: float = 80.0, width: float = ROAD_WIDTH,
+def _wobbly(radius, theta, ks, amps, phases, window=None):
+    """Points of a circle whose radius is bent by sine waves (optionally only inside a window)."""
+    waves = (amps[:, None] * np.sin(ks[:, None] * theta + phases[:, None])).sum(axis=0)
+    r = radius + (waves if window is None else waves * window)
+    return np.stack([r * np.cos(theta), r * np.sin(theta)], axis=1)
+
+
+def _tightest(points, width) -> float:
+    return float(Track(points, width).curvature_radius().min())
+
+
+def _scale_to_bend(make, target: float, width: float) -> np.ndarray:
+    """Find the wave strength whose tightest bend is `target` metres (bisection)."""
+    lo, hi = 0.0, 1.0
+    while _tightest(make(hi), width) > target and hi < 64:
+        hi *= 2
+    for _ in range(30):
+        mid = (lo + hi) / 2
+        lo, hi = (mid, hi) if _tightest(make(mid), width) > target else (lo, mid)
+    return make(lo)
+
+
+DIFFICULTIES = ("easy", "hard", "mixed")
+HARD_BEND = (15.0, 20.0)       # tightest bend range for hard tracks (m)
+MIXED_BEND = (15.0, 25.0)      # tightest bend range inside the sharp stretch of mixed tracks (m)
+
+
+def random_track(seed: int, difficulty: str = "easy", radius: float = 80.0, width: float = ROAD_WIDTH,
                  min_curve_radius: float = MIN_CURVE_RADIUS) -> Track:
     """Wobbly circle: a circle whose radius is bent by a few random sine waves.
 
-    The same seed always gives the same track. If a bend is tighter than
-    min_curve_radius, the waves are scaled down until it is not.
+    easy  - a few long waves, tightest bend about 40 m
+    hard  - many waves all round the loop, tightest bend 15-20 m
+    mixed - a gentle loop with one stretch of sharp corners (15-25 m)
+
+    The same seed and difficulty always give the same track.
     """
+    if difficulty not in DIFFICULTIES:
+        raise ValueError(f"difficulty must be one of {DIFFICULTIES}")
     rng = np.random.default_rng(seed)
     theta = np.linspace(0, 2 * np.pi, 720, endpoint=False)
-    ks = np.arange(2, 6)
-    amps = rng.uniform(0.04, 0.12, ks.size) * radius / (ks - 1)
+    name = f"random-{seed}" if difficulty == "easy" else f"{difficulty}-{seed}"
+
+    if difficulty == "easy":
+        ks = np.arange(2, 6)
+        amps = rng.uniform(0.04, 0.12, ks.size) * radius / (ks - 1)
+        phases = rng.uniform(0, 2 * np.pi, ks.size)
+        for _ in range(50):
+            track = Track(_wobbly(radius, theta, ks, amps, phases), width, name=name)
+            if track.curvature_radius().min() >= min_curve_radius:
+                return track
+            amps *= 0.8
+        return track
+
+    if difficulty == "hard":
+        ks = np.arange(3, 9)
+        amps = rng.uniform(0.5, 1.0, ks.size) / ks
+        phases = rng.uniform(0, 2 * np.pi, ks.size)
+        target = rng.uniform(*HARD_BEND)
+        pts = _scale_to_bend(lambda a: _wobbly(radius, theta, ks, amps * a, phases), target, width)
+        return Track(pts, width, name=name)
+
+    # mixed: gentle base waves everywhere + sharp waves inside one window (about a third of the loop)
+    base_k = np.arange(2, 4)
+    base_a = rng.uniform(0.04, 0.10, base_k.size) * radius / (base_k - 1)
+    base_p = rng.uniform(0, 2 * np.pi, base_k.size)
+    ks = np.arange(8, 13)
+    amps = rng.uniform(0.5, 1.0, ks.size) / ks
     phases = rng.uniform(0, 2 * np.pi, ks.size)
-    for _ in range(50):
-        r = radius + (amps[:, None] * np.sin(ks[:, None] * theta + phases[:, None])).sum(axis=0)
-        track = Track(np.stack([r * np.cos(theta), r * np.sin(theta)], axis=1), width, name=f"random-{seed}")
-        if track.curvature_radius().min() >= min_curve_radius:
-            return track
-        amps *= 0.8
-    return track
+    centre = rng.uniform(0, 2 * np.pi)
+    dist = np.angle(np.exp(1j * (theta - centre)))
+    window = np.exp(-(dist / 0.55) ** 2)
+    target = rng.uniform(*MIXED_BEND)
+    base = _wobbly(radius, theta, base_k, base_a, base_p)
+    base_r = np.linalg.norm(base, axis=1)
+
+    def make(a):
+        sharp = (amps[:, None] * a * np.sin(ks[:, None] * theta + phases[:, None])).sum(axis=0) * window
+        r = base_r + sharp
+        return np.stack([r * np.cos(theta), r * np.sin(theta)], axis=1)
+
+    return Track(_scale_to_bend(make, target, width), width, name=name)
 
 
 def load_track(path) -> Track:
