@@ -1,0 +1,42 @@
+"""Open the SoftDrive viewer.
+
+Run from program_files:
+    python scripts/view.py                      # all bundled tracks + random tracks 0-2, press N to switch
+    python scripts/view.py --track monza        # a bundled or saved track (name in tracks/, or a .json path)
+    python scripts/view.py --track random:5     # random track with seed 5
+    python scripts/view.py --edit               # draw a new track
+"""
+import argparse
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+
+from softdrive.sim import load_track, random_track
+from softdrive.viewer import ViewerApp
+
+TRACKS_DIR = ROOT / "tracks"
+
+
+def get_track(spec: str):
+    if spec.startswith("random:"):
+        return random_track(int(spec.split(":", 1)[1]))
+    path = Path(spec)
+    if not path.suffix:
+        path = TRACKS_DIR / f"{spec}.json"
+    return load_track(path)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--track", action="append", help="track to show (repeat for several)")
+    parser.add_argument("--edit", action="store_true", help="open the track editor")
+    args = parser.parse_args()
+
+    specs = args.track or [p.stem for p in sorted(TRACKS_DIR.glob("*.json"))] + [f"random:{i}" for i in range(3)]
+    ViewerApp([get_track(s) for s in specs], tracks_dir=TRACKS_DIR, edit=args.edit).run()
+
+
+if __name__ == "__main__":
+    main()

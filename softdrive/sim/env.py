@@ -4,7 +4,7 @@ from __future__ import annotations
 import numpy as np
 
 from .car import Car
-from .config import DT, MAX_SPEED, MAX_STEPS
+from .config import DT, MAX_SPEED, MIN_AVG_SPEED
 from .sensors import cast_rays
 from .track import Track
 
@@ -14,11 +14,14 @@ class DrivingEnv:
 
     Observation: 7 sensor distances + speed / MAX_SPEED, all in [0, 1].
     A run ends on a crash (car centre leaves the road), after `laps` laps,
-    or at the step limit. Progress is measured along the centre line, so
+    or at the time limit (by default, enough time to drive the laps at
+    MIN_AVG_SPEED, so longer tracks get more time). Progress is measured along the centre line, so
     driving backwards lowers it.
     """
 
-    def __init__(self, track: Track, max_steps: int = MAX_STEPS, dt: float = DT, laps: int = 1):
+    def __init__(self, track: Track, max_steps: int | None = None, dt: float = DT, laps: int = 1):
+        if max_steps is None:
+            max_steps = int(np.ceil(track.length * laps / MIN_AVG_SPEED / dt))
         self.track, self.max_steps, self.dt, self.laps = track, max_steps, dt, laps
         self.walls = track.walls()
         self.reset()

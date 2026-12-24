@@ -2,6 +2,6 @@
 from .car import Car
 from .env import DrivingEnv
 from .sensors import cast_rays
-from .track import Track, random_track
+from .track import Track, load_track, random_track, smooth_points, soften_bends
 
-__all__ = ["Car", "DrivingEnv", "Track", "cast_rays", "random_track"]
+__all__ = ["Car", "DrivingEnv", "Track", "cast_rays", "load_track", "random_track", "smooth_points", "soften_bends"]

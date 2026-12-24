@@ -5,9 +5,12 @@ so loaders for custom and F1 tracks only need to produce points.
 """
 from __future__ import annotations
 
+import json
+from pathlib import Path
+
 import numpy as np
 
-from .config import ROAD_WIDTH, TRACK_SPACING
+from .config import MIN_CURVE_RADIUS, ROAD_WIDTH, TRACK_SPACING
 
 
 def _resample_closed(points: np.ndarray, spacing: float) -> np.ndarray:
@@ -78,6 +81,38 @@ class Track:
         with np.errstate(divide="ignore"):
             return np.linalg.norm(d1, axis=1) ** 3 / cross
 
+    def min_clearance(self) -> float:
+        """Smallest gap between two parts of the centre line that are not neighbours.
+
+        If this is less than the road width, the two stretches of road overlap.
+        """
+        c = self.center
+        n = len(c)
+        idx = np.arange(n)
+        gap = np.abs(idx[:, None] - idx[None, :])
+        along = np.minimum(gap, n - gap) * (self.length / n)
+        d = np.linalg.norm(c[:, None, :] - c[None, :, :], axis=2)
+        far = along > 3 * self.width
+        return float(d[far].min()) if far.any() else float("inf")
+
+    def check(self, min_curve_radius: float = MIN_CURVE_RADIUS) -> str | None:
+        """None if the track is driveable, otherwise a short reason why not."""
+        r = self.curvature_radius().min()
+        if r < min_curve_radius:
+            return f"bend too tight ({r:.1f} m < {min_curve_radius:.0f} m)"
+        gap = self.min_clearance()
+        if gap < 1.2 * self.width:
+            return f"road overlaps itself (gap {gap:.1f} m)"
+        return None
+
+    # ------------------------------------------------------------------ files
+    def to_dict(self) -> dict:
+        return {"name": self.name, "width": self.width,
+                "points": np.round(self.center, 3).tolist()}
+
+    def save(self, path) -> None:
+        Path(path).write_text(json.dumps(self.to_dict()), encoding="utf-8")
+
     def start_pose(self) -> tuple[np.ndarray, float]:
         """Position and heading at the start line (the first point)."""
         t = self.tangent[0]
@@ -85,7 +120,7 @@ class Track:
 
 
 def random_track(seed: int, radius: float = 80.0, width: float = ROAD_WIDTH,
-                 min_curve_radius: float = 12.0) -> Track:
+                 min_curve_radius: float = MIN_CURVE_RADIUS) -> Track:
     """Wobbly circle: a circle whose radius is bent by a few random sine waves.
 
     The same seed always gives the same track. If a bend is tighter than
@@ -103,3 +138,31 @@ def random_track(seed: int, radius: float = 80.0, width: float = ROAD_WIDTH,
             return track
         amps *= 0.8
     return track
+
+
+def load_track(path) -> Track:
+    """Load a track saved with Track.save (or written by hand in the same format).
+
+    Format: {"name": str, "width": metres (optional), "points": [[x, y], ...]}
+    """
+    data = json.loads(Path(path).read_text(encoding="utf-8"))
+    return Track(data["points"], data.get("width", ROAD_WIDTH), name=data.get("name", Path(path).stem))
+
+
+def smooth_points(points, passes: int = 1) -> np.ndarray:
+    """Smooth a closed point list: each pass replaces every point by 1/4 prev + 1/2 self + 1/4 next."""
+    p = np.asarray(points, dtype=float)
+    for _ in range(passes):
+        p = 0.25 * np.roll(p, 1, axis=0) + 0.5 * p + 0.25 * np.roll(p, -1, axis=0)
+    return p
+
+
+def soften_bends(points, min_curve_radius: float = MIN_CURVE_RADIUS, spacing: float = TRACK_SPACING,
+                 max_passes: int = 5000, batch: int = 10) -> np.ndarray:
+    """Smooth a rough closed loop until no bend is tighter than min_curve_radius."""
+    p = _resample_closed(np.asarray(points, dtype=float), spacing)
+    for _ in range(0, max_passes, batch):
+        if Track(p, spacing=spacing).curvature_radius().min() >= min_curve_radius:
+            break
+        p = smooth_points(p, batch)
+    return p

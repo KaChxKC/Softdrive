@@ -13,6 +13,7 @@ BRAKE = 10.0               # m/s^2 at full brake (throttle = -1)
 DRAG = 0.1                 # 1/s, speed lost per second as a fraction of speed
 
 DT = 0.05                  # 20 steps per second
-MAX_STEPS = 2000           # 100 s of simulated time
+MIN_AVG_SPEED = 5.0        # m/s; time limit = time to drive the laps at this average speed
 
 TRACK_SPACING = 2.0        # centre-line points are resampled to this spacing
+MIN_CURVE_RADIUS = 12.0    # tightest bend allowed on generated, drawn or imported tracks
