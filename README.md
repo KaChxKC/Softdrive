@@ -4,7 +4,7 @@ Evolving self-driving agents: a fuzzy, neural and evolutionary approach to auton
 
 A 2D driving simulator where a car senses the track with 7 distance sensors and outputs steering and throttle. Three drivers are compared on unseen tracks:
 
-- **Fuzzy** - hand-designed Mamdani rule base
+- **Fuzzy** - hand-designed Mamdani rule base (20 rules, no optimiser)
 - **Neural** - neural network whose weights are evolved by a Genetic Algorithm
 - **Hybrid** - fuzzy driver whose membership functions are tuned by Particle Swarm Optimization
 
@@ -51,6 +51,7 @@ python scripts/view.py                    # all tracks, press N to switch
 python scripts/view.py --track monza      # one track: monza, silverstone, spa, or a saved one
 python scripts/view.py --track hard:5     # random track with seed 5 (also easy:5, medium:5)
 python scripts/view.py --set test         # browse a track set: train, test or f1
+python scripts/view.py --driver fuzzy     # watch a driver: fuzzy or reactive (default: you drive)
 python scripts/view.py --edit             # draw your own track
 ```
 
@@ -62,6 +63,7 @@ Editor: click to add points, right-click or Backspace to undo, C clear, S save t
 ```powershell
 python scripts/plot_track.py       # a test car driving 4 random tracks -> results/stage1_tracks.png
 python scripts/plot_tracksets.py   # all 33 evaluation tracks -> results/tracksets.png
+python scripts/plot_fuzzy.py       # the fuzzy driver's input and output sets -> results/fuzzy_sets.png
 python scripts/convert_f1.py       # re-download and convert the F1 tracks into tracks/
 ```
 
