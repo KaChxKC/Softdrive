@@ -19,6 +19,7 @@ from .editor import TrackEditor
 from .keyboard import KeyboardDriver
 
 DRIVE_HELP = ("arrows/WASD drive   R restart", "N next track   Esc quit")
+WATCH_HELP = ("R restart   N next track", "Esc quit")
 EDIT_HELP = ("click add   right-click undo   C clear", "S save   Enter drive   Esc quit")
 
 
@@ -68,7 +69,7 @@ class ViewerApp:
         self.screen.blit(self.bg, (0, 0))
         render.draw_car(self.screen, self.view, self.env.car, self.obs)
         render.draw_panel(self.screen, self.fonts, self.env, self.driver.name, self.action,
-                          self.message, DRIVE_HELP)
+                          self.message, DRIVE_HELP if isinstance(self.driver, KeyboardDriver) else WATCH_HELP)
 
     # ------------------------------------------------------------------ editor mode
     def draw_edit(self) -> None:
