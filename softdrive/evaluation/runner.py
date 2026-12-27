@@ -8,6 +8,7 @@ Parallel use on Windows needs the usual guard in scripts:
 """
 from __future__ import annotations
 
+import signal
 from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass, field
 
@@ -23,6 +24,7 @@ class RunResult:
     track: str
     lap_fraction: float      # laps completed (can be below 0 if driven backwards)
     crashed: bool
+    stalled: bool            # stopped making progress
     finished: bool
     mean_speed: float        # m/s
     time: float              # simulated seconds
@@ -34,6 +36,7 @@ class Score:
     fitness: float           # mean fitness over the tracks
     laps: float              # mean laps completed (clipped to 0..1 per track)
     crash_rate: float        # fraction of tracks where the car crashed
+    stall_rate: float        # fraction of tracks where the car stopped making progress
     mean_speed: float        # mean of the per-track average speeds (m/s)
     runs: list = field(default_factory=list)
 
@@ -44,8 +47,9 @@ def run_episode(driver, track, laps: int = 1) -> RunResult:
     driver.reset()
     while not env.done:
         obs, _ = env.step(*driver.act(obs))
-    return RunResult(track.name, env.lap_fraction, env.crashed, env.finished, env.mean_speed,
-                     env.steps * env.dt, track_fitness(env.lap_fraction / laps, env.mean_speed, env.crashed))
+    return RunResult(track.name, env.lap_fraction, env.crashed, env.stalled, env.finished, env.mean_speed,
+                     env.steps * env.dt, track_fitness(env.lap_fraction / laps, env.mean_speed,
+                                                       env.crashed, env.stalled))
 
 
 def evaluate(driver, tracks) -> Score:
@@ -55,6 +59,7 @@ def evaluate(driver, tracks) -> Score:
         fitness=float(np.mean([r.fitness for r in runs])),
         laps=float(np.mean([min(max(r.lap_fraction, 0.0), 1.0) for r in runs])),
         crash_rate=float(np.mean([r.crashed for r in runs])),
+        stall_rate=float(np.mean([r.stalled for r in runs])),
         mean_speed=float(np.mean([r.mean_speed for r in runs])),
         runs=runs,
     )
@@ -66,6 +71,7 @@ _TRACKS = None
 
 def _init_worker(tracks) -> None:
     global _TRACKS
+    signal.signal(signal.SIGINT, signal.SIG_IGN)      # Ctrl+C is handled by the main process
     _TRACKS = tracks
 
 
@@ -96,7 +102,7 @@ class Evaluator:
 
     def close(self) -> None:
         if self._pool is not None:
-            self._pool.shutdown()
+            self._pool.shutdown(cancel_futures=True)
             self._pool = None
 
     def __enter__(self):

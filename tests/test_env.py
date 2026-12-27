@@ -1,4 +1,5 @@
 import numpy as np
+import pytest
 
 from softdrive.sim import DrivingEnv, Track, random_track
 from softdrive.sim.car import MAX_STEER
@@ -62,3 +63,14 @@ def test_driving_backwards_loses_progress():
 def test_step_limit_ends_run():
     env = run(DrivingEnv(circle_track(), max_steps=50), 0.0, 0.0)
     assert env.steps == 50 and not env.crashed and not env.finished
+
+
+def test_parked_car_is_stopped_after_five_seconds():
+    env = run(DrivingEnv(circle_track()), 0.0, 0.0)
+    assert env.stalled and not env.crashed and not env.finished
+    assert env.steps * env.dt == pytest.approx(5.0)
+
+
+def test_stall_rule_can_be_switched_off():
+    env = run(DrivingEnv(circle_track(), max_steps=200, stall_time=None), 0.0, 0.0)
+    assert not env.stalled and env.steps == 200

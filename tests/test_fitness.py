@@ -19,3 +19,8 @@ def test_progress_is_clipped():
 
 def test_finishing_beats_crashing_late():
     assert track_fitness(1.0, 6.0, False) > track_fitness(0.95, MAX_SPEED, True)
+
+
+def test_parking_costs_as_much_as_crashing():
+    assert track_fitness(0.0, 0.0, False, stalled=True) == pytest.approx(-0.5)
+    assert track_fitness(0.3, 12.0, True) > track_fitness(0.0, 0.0, False, stalled=True)

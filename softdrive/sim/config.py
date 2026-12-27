@@ -15,6 +15,8 @@ MAX_LATERAL_ACCEL = 0.8 * 9.81   # tyre grip limit (0.8 g): tightest turn at spe
 
 DT = 0.05                  # 20 steps per second
 MIN_AVG_SPEED = 5.0        # m/s; time limit = time to drive the laps at this average speed
+STALL_TIME = 5.0           # a run also ends if the car makes less than STALL_DISTANCE
+STALL_DISTANCE = 5.0       # metres of progress in STALL_TIME seconds (parked, circling or reversing)
 
 TRACK_SPACING = 2.0        # centre-line points are resampled to this spacing
 MIN_CURVE_RADIUS = 12.0    # tightest bend allowed on generated, drawn or imported tracks

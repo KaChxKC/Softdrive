@@ -1,6 +1,6 @@
 """All scoring settings in one place."""
 
-# fitness per track = progress + SPEED_BONUS * avg_speed / MAX_SPEED - CRASH_PENALTY (if crashed)
+# fitness per track = progress + SPEED_BONUS * avg_speed / MAX_SPEED - CRASH_PENALTY (if crashed or stalled)
 SPEED_BONUS = 0.3
 CRASH_PENALTY = 0.5
 

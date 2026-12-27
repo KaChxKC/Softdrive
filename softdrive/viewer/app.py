@@ -49,7 +49,8 @@ class ViewerApp:
         self.restart()
 
     def restart(self) -> None:
-        self.env = DrivingEnv(self.track)
+        human = isinstance(self.driver, KeyboardDriver)
+        self.env = DrivingEnv(self.track, **({"stall_time": None} if human else {}))     # a person may wait
         self.obs = self.env.reset()
         self.driver.reset()
         self.action = (0.0, 0.0)
@@ -63,6 +64,7 @@ class ViewerApp:
         if done:
             t = self.env.steps * self.env.dt
             self.message = ("CRASHED" if self.env.crashed else
+                            "STOPPED" if self.env.stalled else
                             f"LAP {t:.1f} s" if self.env.finished else "TIME UP")
 
     def draw_drive(self) -> None:
