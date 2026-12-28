@@ -51,12 +51,26 @@ python scripts/view.py                    # all tracks, press N to switch
 python scripts/view.py --track monza      # one track: monza, silverstone, spa, or a saved one
 python scripts/view.py --track hard:5     # random track with seed 5 (also easy:5, medium:5)
 python scripts/view.py --set test         # browse a track set: train, test or f1
-python scripts/view.py --driver fuzzy     # watch a driver: fuzzy or reactive (default: you drive)
+python scripts/view.py --driver fuzzy     # watch a driver: fuzzy, reactive or neural (default: you drive)
+python scripts/view.py --driver neural --run seed0   # the network from one training run (default: newest)
 python scripts/view.py --edit             # draw your own track
 ```
 
 Drive: arrows or WASD, R restart, N next track, Esc quit.
 Editor: click to add points, right-click or Backspace to undo, C clear, S save to `tracks/`, Enter to drive it.
+
+## Train the neural driver
+
+A genetic algorithm evolves the 90 weights of an 8-8-2 network on the 10 training tracks.
+
+```powershell
+python scripts/train_ga.py --name trial --generations 10   # short trial run
+python scripts/train_ga.py --seed 0                        # full run: 40 networks, 50 generations -> results/ga/seed0
+python scripts/train_ga.py --name seed0 --resume           # continue a stopped run
+python scripts/plot_training.py                            # learning curves -> results/ga/learning_curves.png
+```
+
+Every generation is saved, so Ctrl+C is safe. Fitness per track = progress (0-1) + 0.3 x average speed / 30 m/s - 0.5 if the car crashes or stalls (under 5 m of progress in 5 s).
 
 ## Other scripts
 
