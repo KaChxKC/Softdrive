@@ -10,6 +10,14 @@ from ..sim.config import DT
 STEER_RATE = 3.0      # how fast steering moves towards full lock (per second)
 RETURN_RATE = 5.0     # how fast it recentres when no key is held
 
+DRIVE_KEYS = (pygame.K_LEFT, pygame.K_RIGHT, pygame.K_UP, pygame.K_DOWN,
+              pygame.K_a, pygame.K_d, pygame.K_w, pygame.K_s)
+
+
+def drive_key_held() -> bool:
+    keys = pygame.key.get_pressed()
+    return any(keys[k] for k in DRIVE_KEYS)
+
 
 class KeyboardDriver(Driver):
     name = "keyboard"

@@ -18,6 +18,10 @@ ROAD = (70, 70, 74)
 WALL = (235, 235, 235)
 START = (230, 60, 60)
 CAR = (240, 200, 40)
+# one colour per driver, used for its car and its line in the list
+COLOURS = {"You": CAR, "Fuzzy": (80, 170, 255), "Neural": (255, 105, 200), "Hybrid": (255, 130, 30),
+           "Baseline": (205, 205, 210)}
+LIST_Y, ROW_H, BOX = 84, 28, 16      # driver list in the panel: top, row height, checkbox size
 PANEL = (24, 24, 28)
 TEXT = (230, 230, 230)
 DIM = (140, 140, 150)
@@ -58,18 +62,21 @@ def track_surface(track, view: View, size=(WINDOW[0] - PANEL_W, WINDOW[1])) -> p
     return surf
 
 
-def draw_car(screen, view: View, car, obs) -> None:
+def draw_rays(screen, view: View, car, obs) -> None:
     pos = view.to_screen(car.pos)
     for ang, d in zip(SENSOR_ANGLES, obs[:7]):
         a = car.heading + ang
         end = view.to_screen(car.pos + d * SENSOR_RANGE * np.array([np.cos(a), np.sin(a)]))
         colour = (int(255 * (1 - d)), int(200 * d), 60)          # red when close, green when far
         pygame.draw.aaline(screen, colour, pos, end)
+
+
+def draw_car(screen, view: View, car, colour=CAR) -> None:
     grow = max(1.0, MIN_CAR_PIXELS / (CAR_LENGTH * view.scale))     # display only, not physics
     c, s = np.cos(car.heading), np.sin(car.heading)
     fwd, side = np.array([c, s]) * CAR_LENGTH / 2 * grow, np.array([-s, c]) * CAR_WIDTH / 2 * grow
     corners = [car.pos + fwd + side, car.pos + fwd - side, car.pos - fwd - side, car.pos - fwd + side]
-    pygame.draw.polygon(screen, CAR, view.to_screen(np.array(corners)).tolist())
+    pygame.draw.polygon(screen, colour, view.to_screen(np.array(corners)).tolist())
     pygame.draw.circle(screen, (20, 20, 20), view.to_screen(car.pos + fwd * 0.6), 2)
 
 
@@ -80,7 +87,37 @@ def _bar(screen, x, y, w, value, lo=-1.0, hi=1.0, colour=TEXT):
     pygame.draw.rect(screen, colour, (min(zero, v), y, max(abs(v - zero), 1), 10))
 
 
-def draw_panel(screen, fonts, env, driver_name: str, action, message: str = "", help_lines=()) -> None:
+def list_hit(pos, n: int):
+    """What a click in the panel hits: (row, True if on the checkbox) or None."""
+    x, y = pos[0] - (WINDOW[0] - PANEL_W), pos[1] - LIST_Y
+    row = y // ROW_H
+    return (int(row), x < 20 + BOX + 8) if x >= 0 and 0 <= row < n else None
+
+
+def draw_list(screen, small, racers, focus) -> None:
+    x0 = WINDOW[0] - PANEL_W
+    for i, r in enumerate(racers):
+        y = LIST_Y + i * ROW_H
+        if r is focus:
+            pygame.draw.rect(screen, (48, 48, 56), (x0 + 8, y, PANEL_W - 16, ROW_H), border_radius=4)
+        box = pygame.Rect(x0 + 20, y + (ROW_H - BOX) // 2, BOX, BOX)
+        if r.ticked:
+            pygame.draw.rect(screen, r.colour, box, border_radius=3)
+            pygame.draw.lines(screen, PANEL, False, [(box.x + 3, box.y + 8), (box.x + 7, box.y + 12),
+                                                    (box.x + 13, box.y + 4)], 2)
+        else:
+            pygame.draw.rect(screen, r.colour if r.available else (80, 80, 86), box, 2, border_radius=3)
+        name = small.render(f"{i + 1}  {r.label}", True, TEXT if r.ticked else DIM)
+        screen.blit(name, (x0 + 46, y + (ROW_H - name.get_height()) // 2))
+        status, colour = (r.status(), TEXT) if r.ticked else (r.last if r.available else r.note, DIM)
+        if r.ticked and r.env.done:
+            colour = GOOD if r.env.finished else BAD
+        s = small.render(status, True, colour)
+        screen.blit(s, (WINDOW[0] - 20 - s.get_width(), y + (ROW_H - s.get_height()) // 2))
+
+
+def draw_panel(screen, fonts, track, racers, focus, message: str = "", help_lines=()) -> None:
+    """Driver list for everyone, then the details of the focused driver (None if nobody is ticked)."""
     x0 = WINDOW[0] - PANEL_W
     pygame.draw.rect(screen, PANEL, (x0, 0, PANEL_W, WINDOW[1]))
     big, small = fonts
@@ -91,34 +128,35 @@ def draw_panel(screen, fonts, env, driver_name: str, action, message: str = "", 
         screen.blit(font.render(s, True, colour), (x, y))
         y += dy
 
-    text(env.track.name or "track", font=big, dy=34)
-    text(f"driver: {driver_name}", DIM)
-    y += 8
-    t = env.steps * env.dt
-    text(f"time      {t:6.1f} s  / {env.max_steps * env.dt:.0f} s")
-    text(f"speed     {env.car.speed:6.1f} m/s  ({env.car.speed * 3.6:.0f} km/h)")
-    text(f"lap       {100 * env.lap_fraction:6.1f} %")
-    text(f"avg speed {env.mean_speed:6.1f} m/s")
-    y += 8
-    steer, throttle = action
-    text("steer (left +)", DIM, dy=18)
-    _bar(screen, x, y, PANEL_W - 40, steer); y += 22
-    text("throttle / brake", DIM, dy=18)
-    _bar(screen, x, y, PANEL_W - 40, throttle, colour=GOOD if throttle >= 0 else BAD); y += 22
-    text("speed", DIM, dy=18)
-    _bar(screen, x, y, PANEL_W - 40, env.car.speed / MAX_SPEED, 0, 1); y += 30
+    text(track.name or "track", font=big, dy=36)
+    text("drivers (click or press the number)", DIM)
+    draw_list(screen, small, racers, focus)
+    y = LIST_Y + len(racers) * ROW_H + 14
 
-    text("sensors", DIM, dy=20)
-    obs = env.observe()
-    for ang, d in zip(np.degrees(SENSOR_ANGLES), obs[:7]):
-        screen.blit(small.render(f"{ang:+4.0f}", True, DIM), (x, y - 3))
-        _bar(screen, x + 50, y, PANEL_W - 90, d, 0, 1, colour=(int(255 * (1 - d)), int(200 * d), 60))
-        y += 18
-    y += 14
+    if focus is not None:
+        env, bar_w = focus.env, PANEL_W - 40
+        text(focus.label, focus.colour)
+        text(f"time      {env.steps * env.dt:6.1f} s  / {env.max_steps * env.dt:.0f} s")
+        text(f"speed     {env.car.speed:6.1f} m/s  ({env.car.speed * 3.6:.0f} km/h)")
+        text(f"lap       {100 * env.lap_fraction:6.1f} %")
+        text(f"avg speed {env.mean_speed:6.1f} m/s")
+        y += 8
+        steer, throttle = focus.action
+        text("steer (left +)", DIM, dy=18)
+        _bar(screen, x, y, bar_w, steer); y += 22
+        text("throttle / brake", DIM, dy=18)
+        _bar(screen, x, y, bar_w, throttle, colour=GOOD if throttle >= 0 else BAD); y += 22
+        text("speed", DIM, dy=18)
+        _bar(screen, x, y, bar_w, env.car.speed / MAX_SPEED, 0, 1); y += 30
 
+        text("sensors", DIM, dy=20)
+        for ang, d in zip(np.degrees(SENSOR_ANGLES), focus.obs[:7]):
+            screen.blit(small.render(f"{ang:+4.0f}", True, DIM), (x, y - 3))
+            _bar(screen, x + 50, y, PANEL_W - 90, d, 0, 1, colour=(int(255 * (1 - d)), int(200 * d), 60))
+            y += 18
+        y += 14
     if message:
-        colour = BAD if env.crashed else GOOD
-        text(message, colour, font=big, dy=34)
+        text(message, GOOD, dy=34)
     y = WINDOW[1] - 22 * len(help_lines) - 14
     for line in help_lines:
         text(line, DIM, dy=22)
