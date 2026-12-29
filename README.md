@@ -51,10 +51,12 @@ python scripts/view.py                    # all tracks, press N to switch
 python scripts/view.py --track monza      # one track: monza, silverstone, spa, or a saved one
 python scripts/view.py --track hard:5     # random track with seed 5 (also easy:5, medium:5)
 python scripts/view.py --set test         # browse a track set: train, test or f1
-python scripts/view.py --driver fuzzy     # watch a driver: fuzzy, reactive or neural (default: you drive)
-python scripts/view.py --driver neural --run seed0   # the network from one training run (default: newest)
+python scripts/view.py --driver fuzzy neural   # drivers ticked at the start: keyboard, fuzzy, neural, reactive
+python scripts/view.py --run seed0        # use the network from this training run (default: newest)
 python scripts/view.py --edit             # draw your own track
 ```
+
+Tick drivers in the side panel (or press 1-5) to run them alone or together on the same track. Each has its own colour, cars pass through each other, and every change restarts the lap. Click a ticked driver's name to see its sensors. If you are driving, everyone waits for your first key press.
 
 Drive: arrows or WASD, R restart, N next track, Esc quit.
 Editor: click to add points, right-click or Backspace to undo, C clear, S save to `tracks/`, Enter to drive it.
