@@ -51,8 +51,8 @@ python scripts/view.py                    # all tracks, press N to switch
 python scripts/view.py --track monza      # one track: monza, silverstone, spa, or a saved one
 python scripts/view.py --track hard:5     # random track with seed 5 (also easy:5, medium:5)
 python scripts/view.py --set test         # browse a track set: train, test or f1
-python scripts/view.py --driver fuzzy neural   # drivers ticked at the start: keyboard, fuzzy, neural, reactive
-python scripts/view.py --run seed0        # use the network from this training run (default: newest)
+python scripts/view.py --driver fuzzy neural   # drivers ticked at the start: keyboard, fuzzy, neural, hybrid, reactive
+python scripts/view.py --run seed0 --hybrid-run seed0   # which training runs to use (default: newest)
 python scripts/view.py --edit             # draw your own track
 ```
 
@@ -69,10 +69,28 @@ A genetic algorithm evolves the 90 weights of an 8-8-2 network on the 10 trainin
 python scripts/train_ga.py --name trial --generations 10   # short trial run
 python scripts/train_ga.py --seed 0                        # full run: 40 networks, 50 generations -> results/ga/seed0
 python scripts/train_ga.py --name seed0 --resume           # continue a stopped run
-python scripts/plot_training.py                            # learning curves -> results/ga/learning_curves.png
 ```
 
 Every generation is saved, so Ctrl+C is safe. Fitness per track = progress (0-1) + 0.3 x average speed / 30 m/s - 0.5 if the car crashes or stalls (under 5 m of progress in 5 s).
+
+## Train the hybrid driver
+
+Particle swarm optimisation tunes the fuzzy driver's 14 breakpoints. The 20 rules stay the same. Each breakpoint may move up to 50% from its hand-set value, and one particle starts at the hand-set values.
+
+```powershell
+python scripts/train_pso.py --name trial --iterations 10   # short trial run
+python scripts/train_pso.py --seed 0                       # full run: 20 particles, 40 iterations -> results/pso/seed0
+python scripts/train_pso.py --name seed0 --resume          # continue a stopped run
+```
+
+## Compare drivers
+
+```powershell
+python scripts/score.py                              # every driver on the 20 unseen test tracks
+python scripts/score.py fuzzy hybrid --set train     # only these drivers, on another set (train, test, f1)
+python scripts/score.py hybrid --tracks              # also print every track
+python scripts/plot_training.py                      # learning curves -> results/ga/ and results/pso/
+```
 
 ## Other scripts
 
