@@ -27,6 +27,10 @@ class NeuralDriver(Driver):
         self.hidden = self.weights[:split].reshape(HIDDEN, INPUTS + 1)
         self.output = self.weights[split:].reshape(OUTPUTS, HIDDEN + 1)
 
+    @classmethod
+    def from_numbers(cls, numbers) -> NeuralDriver:
+        return cls(numbers)
+
     def act(self, obs):
         x = 2.0 * np.asarray(obs) - 1.0                          # 0..1 -> -1..1, centred for tanh
         h = np.tanh(self.hidden[:, :-1] @ x + self.hidden[:, -1])
