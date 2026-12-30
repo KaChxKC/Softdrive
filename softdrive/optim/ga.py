@@ -52,6 +52,15 @@ class GeneticAlgorithm:
         return self.population[int(np.argmax(self.fitness))]
 
     @property
+    def best_fitness(self) -> float:
+        return float(self.fitness.max())
+
+    @property
+    def progress(self) -> tuple[int, int]:
+        """(rounds finished, rounds in total)"""
+        return self.generation, self.settings.generations
+
+    @property
     def sigma(self) -> float:
         """Mutation size for the children of the next generation."""
         s = self.settings

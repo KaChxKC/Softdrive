@@ -6,6 +6,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 
+from softdrive import training
 from softdrive.controllers import NeuralDriver
 from softdrive.evaluation import Evaluator
 from softdrive.optim import GASettings, GeneticAlgorithm
@@ -17,6 +18,10 @@ SCRIPTS = Path(__file__).resolve().parents[1] / "scripts"
 def toy(individuals):
     """Best possible score is 0, when every gene is 0.5."""
     return [-float(np.sum((x - 0.5) ** 2)) for x in individuals]
+
+
+def train(ga, evaluator, folder):
+    return training.train(ga, evaluator, folder, NeuralDriver.from_numbers, "generation")
 
 
 def load_script(name):
@@ -99,13 +104,12 @@ def test_bad_settings_and_scores_rejected():
         GeneticAlgorithm(3).step(lambda xs: [float("nan")] * len(xs))
 
 
-def test_training_script_saves_and_resumes(tmp_path):
+def test_training_loop_saves_and_resumes(tmp_path):
     """4 networks, 1 easy track: checks the files, not the driving."""
-    script = load_script("train_ga")
     folder, settings = tmp_path / "run", GASettings(population=4, generations=3)
     with Evaluator([random_track(0, "easy")], workers=1) as ev:
         ga = GeneticAlgorithm(90, settings, seed=0)
-        full = script.train(ga, ev, tmp_path / "full")
+        full = train(ga, ev, tmp_path / "full")
 
         half = GeneticAlgorithm(90, settings, seed=0)
         real_step, calls = half.step, []
@@ -118,8 +122,8 @@ def test_training_script_saves_and_resumes(tmp_path):
 
         half.step = step
         with pytest.raises(KeyboardInterrupt):
-            script.train(half, ev, folder)
-        script.train(GeneticAlgorithm.load(folder / "state.json"), ev, folder)
+            train(half, ev, folder)
+        train(GeneticAlgorithm.load(folder / "state.json"), ev, folder)
         expected = ev.score([full])[0].fitness
 
     with open(folder / "log.csv", newline="") as f:
